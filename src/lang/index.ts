@@ -16,20 +16,30 @@ export interface RunResult {
   ms: number;
 }
 
+/**
+ * JavaScript throws RangeError both when its own stack runs out and when a string or
+ * array gets too big for it. Luau calls the second "not enough memory".
+ */
+export function rangeErrorMessage(e: RangeError): string {
+  return /call stack/i.test(e.message) ? "stack overflow (too much recursion)" : "not enough memory";
+}
+
 /** Parse and run a program, collecting printed output. Never throws. */
-export function runSource(src: string, opts: { maxSteps?: number; onPrint?: (line: string) => void } = {}): RunResult {
+export function runSource(src: string, opts: { maxSteps?: number; onPrint?: (line: string) => void; onTick?: () => void } = {}): RunResult {
   const output: string[] = [];
   const interp = new Interpreter({
     // strings are bytes inside the interpreter; decode UTF-8 for display
     stdout: (l) => { const t = bytesToText(l); output.push(t); opts.onPrint?.(t); },
     maxSteps: opts.maxSteps,
+    onTick: opts.onTick,
   });
   installStdlib(interp);
   const t0 = performance.now();
   let error: string | null = null;
   let errorLine: number | null = null;
   try {
-    interp.run(parse(src));
+    // a byte order mark pasted in from a file isn't part of the program
+    interp.run(parse(src.charCodeAt(0) === 0xfeff ? src.slice(1) : src));
   } catch (e) {
     if (e instanceof LuauError) {
       error = e.formatted;
@@ -38,7 +48,8 @@ export function runSource(src: string, opts: { maxSteps?: number; onPrint?: (lin
       error = typeof e.value === "string" ? e.value : `error object: ${interp.tostring(e.value)}`;
       errorLine = e.line ?? null;
     } else if (e instanceof RangeError) {
-      error = "stack overflow (too much recursion)";
+      errorLine = interp["line"] ?? null;
+      error = (errorLine ? `[line ${errorLine}] ` : "") + rangeErrorMessage(e);
     } else {
       error = `internal error: ${(e as Error).message}`;
     }

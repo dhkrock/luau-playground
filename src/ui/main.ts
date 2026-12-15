@@ -25,12 +25,18 @@ const MAX_LINES = 5000; // keep the page fast when a program prints a lot
 let lastRun: { lines: string[]; dropped: number; error: string | null; footer: string } = { lines: [], dropped: 0, error: null, footer: "" };
 
 // ---------- editor ----------
+let gutterFor = ""; // line count and marked line the gutter was last drawn for
 function paint() {
   painted.innerHTML = highlight(editor.value);
-  const lines = editor.value.split("\n").length;
-  let g = "";
-  for (let i = 1; i <= lines; i++) g += i === errorLine ? `<b>${i}</b>\n` : `${i}\n`;
-  gutter.innerHTML = g;
+  let lines = 1;
+  for (let i = editor.value.indexOf("\n"); i >= 0; i = editor.value.indexOf("\n", i + 1)) lines++;
+  // typing inside a line doesn't change the numbers, and redrawing them costs as much as the code itself
+  if (gutterFor !== `${lines}:${errorLine}`) {
+    gutterFor = `${lines}:${errorLine}`;
+    let g = "";
+    for (let i = 1; i <= lines; i++) g += i === errorLine ? `<b>${i}</b>\n` : `${i}\n`;
+    gutter.innerHTML = g;
+  }
   syncScroll();
 }
 
@@ -44,9 +50,14 @@ editor.addEventListener("input", () => {
   errorLine = null;
   paint();
   if (tab !== "output") renderTab();
+  saveScratch();
 });
 editor.addEventListener("scroll", syncScroll);
+let tabLeaves = false; // after Escape, Tab moves on instead of indenting, so the keyboard isn't trapped here
 editor.addEventListener("keydown", (e) => {
+  if (e.key === "Escape") { tabLeaves = true; return; }
+  if (e.key === "Tab" && tabLeaves) { tabLeaves = false; return; }
+  tabLeaves = false;
   if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
     e.preventDefault();
     run();
@@ -84,6 +95,7 @@ function run() {
   lastRun = { lines: [], dropped: 0, error: null, footer: "" };
   pending = [];
   shownChars = 0;
+  redraw = false;
   selectTab("output");
   statusEl.textContent = "running…";
   runBtn.disabled = true;
@@ -95,6 +107,13 @@ function run() {
   worker.onmessage = (e) => {
     const msg = e.data;
     if (msg.type === "print") {
+      if (msg.dropped) {
+        // the worker skipped lines to keep up, so everything shown so far is older than those
+        lastRun.dropped += lastRun.lines.length + msg.dropped;
+        lastRun.lines = [];
+        pending = [];
+        redraw = true;
+      }
       lastRun.lines.push(...msg.lines);
       if (lastRun.lines.length > MAX_LINES) {
         const extra = lastRun.lines.length - MAX_LINES;
@@ -103,7 +122,7 @@ function run() {
       }
       // Append instead of re-rendering everything, at most once per frame,
       // so long outputs stay quick.
-      pending.push(...msg.lines);
+      if (!redraw) pending.push(...msg.lines);
       if (!pendingFrame) pendingFrame = requestAnimationFrame(flushPending);
       return;
     }
@@ -126,8 +145,10 @@ function run() {
 let pending: string[] = [];
 let pendingFrame = 0;
 let shownChars = 0;
+let redraw = false;
 function flushPending() {
   pendingFrame = 0;
+  if (redraw) { redraw = false; pending = []; return renderOutput(); }
   if (tab !== "output" || !pending.length) { pending = []; return; }
   if (shownChars === 0) outputEl.textContent = "";
   const text = (shownChars ? "\n" : "") + pending.join("\n");
@@ -215,6 +236,43 @@ function dumpTree(node: unknown, indent = "", label = ""): string {
   return `${pad}${JSON.stringify(node)}\n`;
 }
 
+// ---------- your own code, kept between visits ----------
+const SCRATCH = "luau-playground:scratch";
+function readScratch() {
+  try { return localStorage.getItem(SCRATCH); } catch { return null; } // storage can be off (private mode, settings)
+}
+let saveTimer = 0;
+function saveScratch() {
+  markCurrent(scratchLink);
+  scratchLink.parentElement!.hidden = false;
+  clearTimeout(saveTimer);
+  saveTimer = window.setTimeout(() => {
+    try { localStorage.setItem(SCRATCH, editor.value); } catch { /* full or off: nothing to do */ }
+  }, 300);
+}
+function markCurrent(a: HTMLAnchorElement | null) {
+  exampleList.querySelectorAll("a").forEach((x) => x.removeAttribute("aria-current"));
+  a?.setAttribute("aria-current", "true");
+}
+const scratchLink = document.createElement("a");
+scratchLink.href = "#";
+scratchLink.textContent = "your code";
+scratchLink.addEventListener("click", (e) => {
+  e.preventDefault();
+  history.replaceState(null, "", " ");
+  markCurrent(scratchLink);
+  setCode(readScratch() ?? "");
+  lastRun = { lines: [], dropped: 0, error: null, footer: "" };
+  selectTab("output");
+});
+{
+  const li = document.createElement("li");
+  li.className = "scratch";
+  li.hidden = readScratch() === null;
+  li.append(scratchLink);
+  exampleList.append(li);
+}
+
 // ---------- examples & sharing ----------
 EXAMPLES.forEach((ex) => {
   const a = document.createElement("a");
@@ -223,8 +281,7 @@ EXAMPLES.forEach((ex) => {
   a.addEventListener("click", (e) => {
     e.preventDefault();
     history.replaceState(null, "", " ");
-    exampleList.querySelectorAll("a").forEach((x) => x.removeAttribute("aria-current"));
-    a.setAttribute("aria-current", "true");
+    markCurrent(a);
     setCode(ex.code);
     lastRun = { lines: [], dropped: 0, error: null, footer: "" };
     selectTab("output");
@@ -234,7 +291,13 @@ EXAMPLES.forEach((ex) => {
   exampleList.append(li);
 });
 
-const encode = (s: string) => btoa(String.fromCharCode(...new TextEncoder().encode(s)));
+function encode(s: string) {
+  const bytes = new TextEncoder().encode(s);
+  let bin = "";
+  // in slices: spreading a whole long program into fromCharCode overflows the stack
+  for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  return btoa(bin);
+}
 const decode = (s: string) => new TextDecoder().decode(Uint8Array.from(atob(s), (c) => c.charCodeAt(0)));
 
 shareBtn.addEventListener("click", async () => {
@@ -254,14 +317,21 @@ function load() {
   if (code) {
     try {
       setCode(decode(code));
+      markCurrent(null);
       return;
     } catch {
-      /* fall through to the default example */
+      statusEl.textContent = "couldn't read the code in that link";
     }
+  }
+  const scratch = readScratch();
+  if (!hash.has("ex") && scratch !== null) {
+    markCurrent(scratchLink);
+    setCode(scratch);
+    return;
   }
   const ex = EXAMPLES.find((x) => x.name === hash.get("ex")) ?? EXAMPLES[0];
   exampleList.querySelectorAll("a").forEach((a) => {
-    if (a.textContent === ex.name) a.setAttribute("aria-current", "true");
+    if (a.textContent === ex.name) markCurrent(a);
   });
   setCode(ex.code);
 }

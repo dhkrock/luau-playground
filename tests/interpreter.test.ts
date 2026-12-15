@@ -254,4 +254,21 @@ describe("errors", () => {
     expect(err(`print(1 < "2")`)).toBe("[line 1] attempt to compare number < string");
     expect(err(`print({} .. "x")`)).toBe("[line 1] attempt to concatenate table with string");
   });
+
+  it("says when a program runs out of memory, not that it recursed", () => {
+    expect(err(`local s = "x"\nfor i = 1, 40 do s = s .. s end`)).toBe("[line 2] not enough memory");
+    expect(out(`print(pcall(function() local s = "x" for i = 1, 40 do s = s .. s end end))`)).toBe("false\tnot enough memory");
+    expect(err(`local function f() return f() + 1 end\nf()`)).toMatch(/stack overflow/);
+  });
+
+  it("points out libraries and Roblox names that aren't here", () => {
+    expect(err(`coroutine.wrap(print)`)).toMatch(/coroutines aren't supported/);
+    expect(err(`wait(1)`)).toMatch(/'wait' is part of Roblox/);
+    expect(err(`game:GetService("Players")`)).toMatch(/attempt to index nil 'game' with 'GetService' \('game' is part of Roblox/);
+    expect(err(`local game = {}\nprint(game.x.y)`)).toBe("[line 2] attempt to index nil with 'y'");
+  });
+
+  it("ignores a byte order mark at the start", () => {
+    expect(out(`\uFEFFprint("hi")`)).toBe("hi");
+  });
 });

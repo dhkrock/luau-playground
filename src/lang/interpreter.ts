@@ -25,6 +25,8 @@ export interface InterpreterOptions {
   /** Abort after this many statements (guards against infinite loops). */
   maxSteps?: number;
   maxCallDepth?: number;
+  /** Called every 65,536 steps, so a host can do housekeeping during a long run. */
+  onTick?: () => void;
 }
 
 export class Interpreter {
@@ -38,11 +40,13 @@ export class Interpreter {
   private depth = 0;
   private line = 0;
   private stdout: (line: string) => void;
+  private onTick?: () => void;
   private maxSteps: number;
   private maxDepth: number;
 
   constructor(opts: InterpreterOptions = {}) {
     this.stdout = opts.stdout ?? ((l) => console.log(l));
+    this.onTick = opts.onTick;
     this.maxSteps = opts.maxSteps ?? 5_000_000;
     this.maxDepth = opts.maxCallDepth ?? 180;
   }
@@ -85,6 +89,7 @@ export class Interpreter {
     if (++this.steps > this.maxSteps) {
       throw new LuauError(`script exceeded ${this.maxSteps.toLocaleString()} steps (infinite loop?)`, line);
     }
+    if ((this.steps & 0xffff) === 0) this.onTick?.();
   }
 
   private exec(s: Stat, scope: Scope): Signal {
@@ -265,12 +270,16 @@ export class Interpreter {
         const fn = this.eval(e.callee, scope);
         const args = this.evalList(e.args, scope);
         this.line = e.line;
-        if (!this.isCallable(fn)) this.error(`attempt to call a ${typeOf(fn)} value${this.describe(e.callee)}`, e.line);
+        if (!this.isCallable(fn)) this.error(`attempt to call a ${typeOf(fn)} value${this.describe(e.callee)}${fn === undefined ? missingHint(e.callee) : ""}`, e.line);
         this.pendingCallLine = e.line;
         return this.call(fn, args, e.line);
       }
       case "MethodCall": {
         const obj = this.eval(e.object, scope);
+        if (obj === undefined) {
+          const what = e.object.kind === "Name" ? ` '${e.object.name}'` : "";
+          this.error(`attempt to index nil${what} with '${e.method}'${missingHint(e.object)}`, e.line);
+        }
         const fn = this.index(obj, e.method, e.line);
         const args = this.evalList(e.args, scope);
         this.line = e.line;
@@ -320,7 +329,7 @@ export class Interpreter {
         if (obj === undefined) {
           const what = e.object.kind === "Name" ? ` '${e.object.name}'` : "";
           const k = typeof key === "string" ? ` with '${key}'` : "";
-          this.error(`attempt to index nil${what}${k}`, e.line);
+          this.error(`attempt to index nil${what}${k}${missingHint(e.object)}`, e.line);
         }
         return this.index(obj, key, e.line);
       }
@@ -587,4 +596,20 @@ export class Interpreter {
     }
     return rawToString(v);
   }
+}
+
+// Names people reach for that this interpreter doesn't have: say so, instead of a bare "nil".
+const NOT_HERE: Record<string, string> = {
+  coroutine: "coroutines aren't supported in this playground yet",
+  bit32: "the bit32 library isn't in this playground yet",
+  buffer: "the buffer library isn't in this playground yet",
+  debug: "the debug library isn't in this playground",
+  vector: "the vector library isn't in this playground yet",
+};
+for (const name of ["game", "workspace", "script", "Instance", "Vector3", "Vector2", "CFrame", "Color3", "UDim2", "Enum", "task", "wait", "spawn", "delay", "tick", "warn"]) {
+  NOT_HERE[name] = `'${name}' is part of Roblox; this playground runs plain Luau`;
+}
+
+function missingHint(e: Expr): string {
+  return e.kind === "Name" && Object.hasOwn(NOT_HERE, e.name) ? ` (${NOT_HERE[e.name]})` : "";
 }

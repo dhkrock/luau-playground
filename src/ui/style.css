@@ -86,6 +86,9 @@ code, kbd { font-family: var(--mono); font-size: 0.85em; }
   content: counter(ex, decimal-leading-zero) "  ";
   color: var(--com);
 }
+.examples li.scratch { counter-increment: none; }
+.examples li.scratch::before { content: "--  "; }
+.examples li[hidden] { display: none; }
 .examples a { text-decoration: none; }
 .examples a:hover { text-decoration: underline; text-decoration-color: var(--red); }
 .examples a[aria-current] { color: var(--red); }

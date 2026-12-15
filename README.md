@@ -37,7 +37,8 @@ which turned out to be the most fun part to poke at.
 - Error messages with line numbers, written to read like Luau's own:
   `[line 2] attempt to index nil with 'y'`
 
-Not done yet: coroutines, `goto`, and the type checker.
+Not done yet: coroutines, `goto`, `bit32` and the type checker. Roblox's API (`game`, `Instance`,
+`task`, `wait`…) isn't part of Luau itself, so it isn't here; using it gets an error that says so.
 
 ## How it's built
 

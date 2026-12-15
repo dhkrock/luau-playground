@@ -187,7 +187,7 @@ export function installStdlib(I: Interpreter) {
       else if (e instanceof LuauError) {
         if (e.message.includes("steps")) throw e; // never swallow the infinite-loop guard
         value = e.formatted;
-      } else if (e instanceof RangeError) value = "stack overflow";
+      } else if (e instanceof RangeError) value = /call stack/i.test(e.message) ? "stack overflow" : "not enough memory";
       else throw e;
       if (handler !== undefined) value = I.call(handler, [value])[0];
       return [false, value];
