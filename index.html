@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>luau-playground</title>
+    <meta name="description" content="A Luau interpreter I wrote from scratch in TypeScript. Write Luau, run it in your browser." />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%23c43b1c'/%3E%3Crect x='9' y='3' width='4' height='4' fill='%23f4f1ea'/%3E%3C/svg%3E" />
+  </head>
+  <body>
+    <header class="masthead">
+      <span>LUAU-PLAYGROUND(1)</span>
+      <span class="hide-sm">github.com/dhkrock</span>
+      <span>LUAU-PLAYGROUND(1)</span>
+    </header>
+
+    <div class="page">
+      <aside class="notes">
+        <h1>luau-playground</h1>
+        <p>
+          A Luau interpreter I wrote from scratch in TypeScript: a lexer, a recursive-descent
+          parser and a tree-walking evaluator, with no Lua code underneath. I spend a lot of time
+          writing Luau for Roblox and wanted to understand what actually happens when it runs.
+        </p>
+        <p>
+          Type annotations are parsed and thrown away, the same as a plain Luau runtime does
+          without the type checker.
+        </p>
+
+        <h2>Examples</h2>
+        <ol id="examples" class="examples"></ol>
+
+        <h2>Supported</h2>
+        <p class="small">
+          locals, closures, varargs, multiple returns · if / while / repeat / numeric &amp; generic for,
+          <code>continue</code>, <code>+=</code> and friends · if-expressions · string interpolation ·
+          tables &amp; metatables (<code>__index</code>, <code>__call</code>, operators, <code>__tostring</code>…) ·
+          Lua patterns · <code>pcall</code>/<code>error</code> · most of <code>math</code>,
+          <code>string</code> and <code>table</code>.
+        </p>
+        <p class="small">
+          Not yet: coroutines, <code>goto</code>, and the type checker itself.
+        </p>
+
+        <p class="small foot">
+          <a href="https://github.com/dhkrock/luau-playground">source on GitHub</a>
+        </p>
+      </aside>
+
+      <main class="work">
+        <div class="bar">
+          <button id="run" class="primary" title="Ctrl+Enter">Run <kbd>ctrl ⏎</kbd></button>
+          <button id="stop" hidden>Stop</button>
+          <button id="share">Copy link</button>
+          <span id="status" class="status" aria-live="polite"></span>
+        </div>
+
+        <div class="editor">
+          <pre id="gutter" class="gutter" aria-hidden="true"></pre>
+          <div class="field">
+            <pre id="painted" class="painted" aria-hidden="true"></pre>
+            <textarea id="code" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Luau source"></textarea>
+          </div>
+        </div>
+
+        <div class="out">
+          <div class="tabs" role="tablist">
+            <button data-tab="output" role="tab" aria-selected="true">output</button>
+            <button data-tab="tokens" role="tab">tokens</button>
+            <button data-tab="tree" role="tab">syntax tree</button>
+          </div>
+          <pre id="output" class="output"></pre>
+        </div>
+      </main>
+    </div>
+
+    <script type="module" src="/src/ui/main.ts"></script>
+  </body>
+</html>

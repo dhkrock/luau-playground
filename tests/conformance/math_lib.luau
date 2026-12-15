@@ -1,0 +1,5 @@
+print(math.floor(3.7), math.floor(-3.7), math.ceil(3.2), math.ceil(-3.2), math.abs(-4), math.max(1, 5, 3), math.min(4, 2, 8))
+print(math.sqrt(16), math.exp(0), math.log(1), math.log(8, 2), math.log(100, 10), math.fmod(7, 3), math.fmod(-7, 3))
+print(math.modf(3.7), math.modf(-3.7), math.clamp(5, 1, 3), math.clamp(-1, 0, 1), math.sign(-2), math.sign(0), math.sign(3))
+print(math.round(0.5), math.round(1.5), math.round(-0.5), math.pi, math.huge > 1e308)
+print(math.sin(0), math.cos(0), math.atan2 and "atan2" or "-", math.rad(180), math.deg(math.pi))

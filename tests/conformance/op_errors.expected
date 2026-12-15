@@ -1,0 +1,8 @@
+attempt to perform arithmetic (add) on number and table
+attempt to concatenate string with table
+attempt to concatenate table with string
+attempt to perform arithmetic (unm) on table
+attempt to get length of a nil value
+attempt to call missing method 'nope' of string
+attempt to index number with 'b'
+attempt to compare table < number

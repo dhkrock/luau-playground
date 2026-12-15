@@ -1,0 +1,6 @@
+print(string.format("%d %5d %-5d| %05d %+d", 42, 42, 42, 42, 42))
+print(string.format("%.2f %8.3f %-8.1f| %f", 3.14159, 2.5, 1.25, 1/3))
+print(string.format("%s %s %s %s", "nil", "true", 12, 1.5), string.format("%10.4s|", "abcdefg"))
+print(string.format("%x %X %#x %o", 255, 3054, 255, 64), string.format("%c%c%c", 76, 117, 97))
+print(string.format("%g %g %g %g %g", 1, 0.1, 1e10, 1e-10, 123456789))
+print(string.format("%.3g %.10g %g", math.pi, math.pi, 100), string.format("%e", 0))

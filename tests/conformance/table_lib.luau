@@ -1,0 +1,10 @@
+local t = {5, 3, 8, 1}
+table.insert(t, 9) table.insert(t, 1, 0) print(table.concat(t, ","))
+print(table.remove(t), table.remove(t, 1), table.concat(t, ","))
+table.sort(t) print(table.concat(t, " ")) table.sort(t, function(x, y) return x > y end) print(table.concat(t, " "))
+print(table.concat({1, 2, 3}, ", ", 2, 3), table.concat({}), table.unpack({1, 2, 3}), select("#", table.unpack({1, nil, 3}, 1, 3)))
+local p = table.pack(1, nil, 3) print(p.n, p[1], p[3])
+print(table.find({"a", "b", "c"}, "b"), table.find({1, 2}, 5))
+local cl = table.clone({1, 2, x = 3}) print(cl[2], cl.x)
+local cr = table.create(3, "v") print(#cr, cr[3])
+local w = {"b", "a", "c"} table.sort(w) print(table.concat(w))

@@ -1,0 +1,20 @@
+{
+  "name": "luau-playground",
+  "version": "1.0.0",
+  "description": "A Luau interpreter written from scratch in TypeScript, with a browser playground",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc && vite build",
+    "preview": "vite preview",
+    "test": "rolldown tests/all.test.ts -o .test-build/all.test.mjs -f esm --platform node --log-level warn && node --test .test-build/all.test.mjs"
+  },
+  "license": "MIT",
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "rolldown": "^1.4.0",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.3"
+  },
+  "private": true,
+  "type": "module"
+}

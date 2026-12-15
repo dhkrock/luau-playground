@@ -1,0 +1,6 @@
+local function f(...) return select("#", ...), ... end print(f()) print(f(nil)) print(f(1, nil, nil))
+local function g(...) local t = {...} return #t end print(g(1, 2, 3))
+local function h(a, ...) return a, select("#", ...) end print(h(1, 2, 3))
+local function pass(...) return ... end print(pass(1, 2), pass(3, 4))
+print((pass(1, 2)))
+local function sum(...) local s = 0 for _, v in {...} do s += v end return s end print(sum(1, 2, 3, 4))

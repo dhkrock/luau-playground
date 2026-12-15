@@ -1,0 +1,7 @@
+for k, v in ("a=1, b=2, c=3"):gmatch("(%w+)=(%w+)") do io_ = (io_ or "") .. k .. v .. ";" end print(io_)
+local words = {} for w in ("The quick  brown fox"):gmatch("%a+") do words[#words+1] = w end print(#words, table.concat(words, "|"))
+print(("hello world"):gsub("o", "0"), ("hello"):gsub("l", "L", 1), ("abc"):gsub("", "-"), ("hello world"):gsub("(%w+)", "<%1>"))
+print(("abc"):gsub("%w", function(c) return c:upper() .. "." end), ("$x $y"):gsub("%$(%w+)", {x = "1", y = false}))
+print(("one two"):gsub("(%w+) (%w+)", "%2 %1"), ("x"):gsub("x", "%%"), ("abc"):gsub(".", {a = 1}))
+print(string.gsub("hello world", "%w+", "%0 %0", 1), ("THE (quick) fox"):find("%f[%a]%a+"), ("aaa"):gsub("a*", "-"))
+print(("x = 1, y = 2"):gsub("%s*=%s*", ":"), (" a b "):gsub("^%s+", ""), ("CamelCaseString"):gsub("(%u)", " %1"))

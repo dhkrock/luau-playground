@@ -1,0 +1,8 @@
+print((select(2, pcall(function() return 1 + {} end)):gsub("^.-:%d+: ", ""):gsub("^%[line %d+%] ", "")))
+print((select(2, pcall(function() return "x" .. {} end)):gsub("^.-:%d+: ", ""):gsub("^%[line %d+%] ", "")))
+print((select(2, pcall(function() return {} .. "x" end)):gsub("^.-:%d+: ", ""):gsub("^%[line %d+%] ", "")))
+print((select(2, pcall(function() return -{} end)):gsub("^.-:%d+: ", ""):gsub("^%[line %d+%] ", "")))
+print((select(2, pcall(function() return #nil end)):gsub("^.-:%d+: ", ""):gsub("^%[line %d+%] ", "")))
+print((select(2, pcall(function() return ("x"):nope() end)):gsub("^.-:%d+: ", ""):gsub("^%[line %d+%] ", "")))
+print((select(2, pcall(function() local a = 5 return a.b end)):gsub("^.-:%d+: ", ""):gsub("^%[line %d+%] ", "")))
+print((select(2, pcall(function() return {} < 1 end)):gsub("^.-:%d+: ", ""):gsub("^%[line %d+%] ", "")))
